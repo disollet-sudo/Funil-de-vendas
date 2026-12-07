@@ -2,14 +2,18 @@
 // Auth.gs — login com usuário + PIN
 // Na aba Usuarios: escreva o PIN na coluna PIN. No primeiro login
 // ele é trocado por um código (PIN_HASH) e a coluna PIN fica vazia.
+// PERFIL: admin (tudo), gestor (vê tudo e o relatório) ou usuario.
+// O login vale SESSAO_DIAS dias; desativar o usuário (ATIVO = não) corta na hora.
 // ============================================================
-
-const SESSAO_SEG = 21600; // 6 horas (máximo do CacheService)
 
 function hash_(pin) {
   const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
     'disolle-prospec|' + String(pin).trim(), Utilities.Charset.UTF_8);
   return Utilities.base64Encode(bytes);
+}
+
+function ehGestao_(u) {
+  return !!u && (u.perfil === 'admin' || u.perfil === 'gestor');
 }
 
 function lerUsuarios_() {
@@ -21,18 +25,38 @@ function lerUsuarios_() {
     const r = v[i];
     const nome = String(r[ix.USUARIO] || '').trim().toUpperCase();
     if (!nome) continue;
+    const perfil = String(r[ix.PERFIL] || 'usuario').trim().toLowerCase();
+    const ativo = String(r[ix.ATIVO] || 'sim').trim().toLowerCase();
     lista.push({
       linha: i + 1,
       usuario: nome,
       pin: String(r[ix.PIN] || '').trim(),
       hash: String(r[ix.PIN_HASH] || '').trim(),
-      perfil: String(r[ix.PERFIL] || 'usuario').trim().toLowerCase() === 'admin' ? 'admin' : 'usuario',
+      perfil: perfil === 'admin' || perfil === 'gestor' ? perfil : 'usuario',
       ufs: String(r[ix.UFS] || '').toUpperCase().split(/[,; ]+/).filter(String),
-      ativo: String(r[ix.ATIVO] || 'sim').trim().toLowerCase() !== 'nao' &&
-             String(r[ix.ATIVO] || 'sim').trim().toLowerCase() !== 'não'
+      ativo: ativo !== 'nao' && ativo !== 'não'
     });
   }
   return { sh: sh, ix: ix, lista: lista };
+}
+
+// Segredo para assinar os logins (criado sozinho na primeira vez)
+function segredo_() {
+  const pr = PropertiesService.getScriptProperties();
+  let s = pr.getProperty('SEGREDO');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); pr.setProperty('SEGREDO', s); }
+  return s;
+}
+
+function assinar_(texto) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(texto, segredo_()));
+}
+
+function criarToken_(usuario) {
+  const corpo = Utilities.base64EncodeWebSafe(JSON.stringify({
+    u: usuario, exp: new Date().getTime() + SESSAO_DIAS * 86400000
+  }), Utilities.Charset.UTF_8);
+  return corpo + '.' + assinar_(corpo);
 }
 
 function login_(p) {
@@ -54,22 +78,33 @@ function login_(p) {
     us.sh.getRange(u.linha, us.ix.PIN + 1).setValue('');
   }
 
-  const sessao = { usuario: u.usuario, perfil: u.perfil, ufs: u.ufs };
-  const token = Utilities.getUuid();
-  CacheService.getScriptCache().put('tk_' + token, JSON.stringify(sessao), SESSAO_SEG);
+  try { marcarPresenca_(u.usuario, true); } catch (e) { console.error(e); }
 
   return {
-    ok: true, token: token, usuario: u.usuario, perfil: u.perfil, ufs: u.ufs,
-    etapas: ETAPAS, maxTentativas: MAX_TENTATIVAS,
+    ok: true, token: criarToken_(u.usuario), usuario: u.usuario, perfil: u.perfil, ufs: u.ufs,
+    etapas: ETAPAS, maxTentativas: MAX_TENTATIVAS, comValor: Object.keys(ETAPAS_COM_VALOR),
     usuarios: us.lista.filter(function (x) { return x.ativo; }).map(function (x) { return x.usuario; })
   };
 }
 
+// Confere a assinatura e a validade, e busca o perfil atual na aba Usuarios
 function usuarioDoToken_(token) {
-  if (!token) return null;
-  const c = CacheService.getScriptCache();
-  const s = c.get('tk_' + token);
-  if (!s) return null;
-  c.put('tk_' + token, s, SESSAO_SEG); // renova enquanto estiver usando
+  if (!token || String(token).indexOf('.') < 0) return null;
+  const partes = String(token).split('.');
+  if (assinar_(partes[0]) !== partes[1]) return null;
+  let dados;
+  try {
+    dados = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(partes[0])).getDataAsString('UTF-8'));
+  } catch (e) { return null; }
+  if (!dados.exp || dados.exp < new Date().getTime()) return null;
+
+  const cache = CacheService.getScriptCache();
+  const chave = 'us_' + dados.u;
+  let s = cache.get(chave);
+  if (!s) {
+    const u = lerUsuarios_().lista.filter(function (x) { return x.usuario === dados.u; })[0];
+    s = JSON.stringify(u && u.ativo ? { usuario: u.usuario, perfil: u.perfil, ufs: u.ufs } : null);
+    cache.put(chave, s, 300); // 5 min
+  }
   return JSON.parse(s);
 }

@@ -5,7 +5,7 @@ const Quadro = {
   MAX_FINAL: 50, // cartões mostrados em Pedido/Repre e Descartado
   CORES: {
     chamar: '#1f3b57', contato: '#5b7fa6', conversando: '#e9a825',
-    interessado: '#b08d57', ganho: '#2f9e62', descartado: '#9aa1ab'
+    interessado: '#b08d57', orcamento: '#7a5cc2', ganho: '#2f9e62', descartado: '#9aa1ab'
   },
 
   async carregar() {
@@ -72,8 +72,10 @@ const Quadro = {
     if (pz === 'atrasado') etqs.push(`<span class="etq vermelho">atrasado ${U.dataBR(c.proximo)}</span>`);
     else if (pz === 'hoje') etqs.push('<span class="etq amarelo">hoje</span>');
     else if (c.proximo) etqs.push(`<span class="etq cinza">${U.dataBR(c.proximo)}</span>`);
+    if (c.etapa === 'orcamento' && c.valorOrcamento) etqs.push(`<span class="etq roxo">${U.brl(c.valorOrcamento)}</span>`);
+    if (c.etapa === 'ganho' && c.valorPedido) etqs.push(`<span class="etq verde">${U.brl(c.valorPedido)}</span>`);
     if (c.tentativas) etqs.push(`<span class="etq ${c.tentativas >= max ? 'vermelho' : 'cinza'}">${c.tentativas}x</span>`);
-    if (c.motivo && (c.etapa === 'ganho' || c.etapa === 'descartado')) etqs.push(`<span class="etq cinza">${U.esc(c.motivo)}</span>`);
+    if (c.motivo && c.etapa === 'descartado') etqs.push(`<span class="etq cinza">${U.esc(c.motivo)}</span>`);
     if (Auth.ehAdmin()) etqs.push(`<span class="etq">${U.esc(c.responsavel || 'sem dono')}</span>`);
     const zap = c.whatsapp ? `<a class="mini zap" target="_blank" rel="noopener" href="${U.zapLink(c.whatsapp, c.etapa === 'chamar')}" data-parar>WhatsApp</a>` : '';
     const tel = !c.whatsapp && c.telefone ? `<a class="mini" href="${U.telLink(c.telefone)}" data-parar>Ligar</a>` : '';
@@ -90,11 +92,13 @@ const Quadro = {
     const atr = ativos.filter(c => this.prazo(c) === 'atrasado').length;
     const hj = ativos.filter(c => this.prazo(c) === 'hoje').length;
     const fila = this.cartoes.filter(c => c.etapa === 'chamar').length;
+    const orc = this.cartoes.filter(c => c.etapa === 'orcamento').reduce((s, c) => s + (c.valorOrcamento || 0), 0);
     document.getElementById('resumo').innerHTML =
       `<span>A chamar: <b>${fila}</b></span>` +
       `<span class="r-hoje">Retornar hoje: <b>${hj}</b></span>` +
       `<span class="r-atraso">Atrasados: <b>${atr}</b></span>` +
-      `<span>Em andamento: <b>${ativos.length - fila}</b></span>`;
+      `<span>Em andamento: <b>${ativos.length - fila}</b></span>` +
+      `<span>Orçamentos abertos: <b>${U.brl(orc)}</b></span>`;
   },
 
   achar(cnpj) { return this.cartoes.find(c => c.cnpj === cnpj); },

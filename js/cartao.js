@@ -1,7 +1,6 @@
 // Janela de detalhes do cartão e ações (mover, tentativa, observação)
 const Cartao = {
   MOTIVOS_DESCARTE: ['Sem interesse', 'Não tem loja', 'Fora do perfil', 'Número errado', 'Não atende / não responde', 'Já compra de outro fornecedor', 'Outro'],
-  RESULTADOS_GANHO: ['Fez pedido', 'Passado ao representante', 'Visita agendada'],
 
   async abrir(cnpj) {
     const c = Quadro.achar(cnpj);
@@ -31,7 +30,9 @@ const Cartao = {
         ${c.email ? `<dt>E-mail</dt><dd>${U.esc(c.email)}</dd>` : ''}
         <dt>Tentativas</dt><dd>${c.tentativas}</dd>
         <dt>Responsável</dt><dd>${U.esc(c.responsavel || 'sem dono')}</dd>
-        ${c.motivo ? `<dt>Resultado</dt><dd>${U.esc(c.motivo)}</dd>` : ''}
+        ${c.valorOrcamento ? `<dt>Orçamento</dt><dd>${U.brl(c.valorOrcamento)}</dd>` : ''}
+        ${c.valorPedido ? `<dt>Pedido</dt><dd>${U.brl(c.valorPedido)}</dd>` : ''}
+        ${c.motivo ? `<dt>Motivo</dt><dd>${U.esc(c.motivo)}</dd>` : ''}
       </dl>
 
       <h3>Mover para</h3>
@@ -86,11 +87,33 @@ const Cartao = {
       : '<li>Nada ainda.</li>';
   },
 
-  // Mover: descarte e pedido pedem o motivo/resultado antes
+  // Mover: descarte pede o motivo; orçamento e pedido pedem o valor
   mover(c, etapa) {
     if (etapa === 'descartado') return this.perguntar(c, etapa, 'Por que descartar?', this.MOTIVOS_DESCARTE);
-    if (etapa === 'ganho') return this.perguntar(c, etapa, 'Qual foi o resultado?', this.RESULTADOS_GANHO);
+    if ((Auth.sessao().comValor || []).indexOf(etapa) >= 0) return this.perguntarValor(c, etapa);
     this.enviarMover(c, { etapa: etapa });
+  },
+
+  perguntarValor(c, etapa) {
+    const nome = Auth.sessao().etapas.find(e => e.id === etapa).nome;
+    const sugestao = etapa === 'ganho' && c.valorOrcamento ? c.valorOrcamento.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '';
+    Janela.abrir(`
+      <h2>${U.esc(nome)}</h2>
+      <div class="sub" style="color:var(--cinza);margin-bottom:12px">${U.esc(c.nome)}</div>
+      <div class="campo">Valor ${etapa === 'ganho' ? 'do pedido' : 'do orçamento'} (R$) *
+        <input id="pv-valor" inputmode="decimal" placeholder="Ex.: 1.250,00" value="${sugestao}"></div>
+      <div class="campo">Observação (opcional)<textarea id="pv-obs" placeholder="${etapa === 'ganho' ? 'Ex.: pedido 1234, pagamento 30/60' : 'Ex.: linha hotel, 20 faqueiros'}"></textarea></div>
+      <div class="linha"><button class="btn primario" id="pv-ok">Confirmar</button><button class="btn link" id="pv-voltar">Voltar</button></div>
+    `);
+    const campo = Janela.el('pv-valor');
+    campo.focus();
+    Janela.el('pv-voltar').onclick = () => this.abrir(c.cnpj);
+    Janela.el('pv-ok').onclick = () => {
+      const v = U.lerValor(campo.value);
+      if (!(v > 0)) { U.aviso('Informe o valor em reais.', true); campo.focus(); return; }
+      this.enviarMover(c, { etapa: etapa, valor: v, obs: Janela.el('pv-obs').value.trim() });
+    };
+    campo.onkeydown = ev => { if (ev.key === 'Enter') Janela.el('pv-ok').click(); };
   },
 
   perguntar(c, etapa, titulo, opcoes) {

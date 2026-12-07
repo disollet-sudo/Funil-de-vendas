@@ -37,6 +37,22 @@ const U = {
     if (!d) return '';
     return 'https://wa.me/' + d + (comAbertura ? '?text=' + encodeURIComponent(U.abertura()) : '');
   },
+  brl(n) {
+    return (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  },
+  // Aceita "1.250,50", "1250.5", "R$ 1.250"
+  lerValor(v) {
+    let s = String(v || '').replace(/[^\d,.-]/g, '');
+    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+    const n = Number(s);
+    return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+  },
+  // 135 -> "2h 15min"
+  tempo(min) {
+    min = Math.round(Number(min) || 0);
+    if (min < 60) return min + 'min';
+    return Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'min' : '');
+  },
   aviso(msg, ruim) {
     const el = document.getElementById('aviso');
     el.textContent = msg;
@@ -52,6 +68,7 @@ const Janela = {
   abrir(html, larga) {
     document.getElementById('janela-conteudo').innerHTML = html;
     document.querySelector('.janela').classList.toggle('larga', !!larga);
+    document.querySelector('.janela').classList.remove('rel');
     document.getElementById('fundo').hidden = false;
   },
   fechar() { document.getElementById('fundo').hidden = true; },

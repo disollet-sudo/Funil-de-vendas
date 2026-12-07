@@ -32,7 +32,7 @@ function linhasDaUF_(uf) {
 
 function ufPermitida_(u, uf) {
   if (!uf) return false;
-  if (u.perfil === 'admin' || !u.ufs || !u.ufs.length) return true;
+  if (ehGestao_(u) || !u.ufs || !u.ufs.length) return true;
   return u.ufs.indexOf(uf) >= 0;
 }
 
@@ -124,7 +124,7 @@ function puxar_(u, p) {
         CIDADE: r[ix['Município']] || '', UF: uf, SEGMENTO: r[ix.CNAE_Desc] || '',
         TELEFONE: [t1, t2].filter(String).join(' / '), WHATSAPP: zap, EMAIL: r[ix['E-mail']] || '',
         ETAPA: 'chamar', RESPONSAVEL: u.usuario, PROXIMO_CONTATO: '', TENTATIVAS: 0,
-        MOTIVO: '', OBS: '', CRIADO_EM: agora, ATUALIZADO_EM: agora
+        MOTIVO: '', OBS: '', CRIADO_EM: agora, ATUALIZADO_EM: agora, VALOR_ORCAMENTO: '', VALOR_PEDIDO: ''
       };
       novos.push(CAB_FUNIL.map(function (k) { return obj[k]; }));
     }

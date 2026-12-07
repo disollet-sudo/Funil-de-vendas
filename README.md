@@ -14,7 +14,8 @@ App para chamar prospects da planilha **clientes Di Solle** (aba `Prospects`) e 
 | **Contato feito** | Mandou mensagem / ligou e está esperando. Retorno automático em **3 dias** |
 | **Conversando** | O cliente respondeu. Retorno em **2 dias** |
 | **Interessado** | Pediu catálogo, vídeo, preço. Retorno em **5 dias** |
-| **Pedido / Repre** | Fez pedido, foi passado ao representante ou marcou visita |
+| **Orçamento** | Orçamento enviado — **pede o valor (R$)**. Retorno em **3 dias** |
+| **Pedido feito** | Pedido fechado — **pede o valor (R$)** |
 | **Descartado** | Sem interesse, não tem loja, número errado... (pede o motivo) |
 
 - **Cartão vermelho** = retorno atrasado. **Amarelo** = retornar hoje.
@@ -23,17 +24,18 @@ App para chamar prospects da planilha **clientes Di Solle** (aba `Prospects`) e 
 - O botão **WhatsApp** já abre a conversa com uma saudação curta e variada ("Bom dia, tudo bem?").
 - **Puxar prospects** pula quem já é cliente (aba `Clientes`) e quem já está no quadro.
 - Cada pessoa vê os próprios cartões. O **admin** vê todos, escolhe de quem ver e pode trocar o responsável.
-- Tudo fica registrado na aba `Historico`. O **Painel** mostra contatos por dia, taxa de resposta e cartões por etapa.
+- Tudo fica registrado na aba `Historico`. O tempo com o app aberto fica na aba `Presenca` (1 minuto por sinal, só com a tela visível).
+- **📊 Desbrava** (`relatorio.html`): chamados por dia, respostas, orçamentos e pedidos (qtd e R$), tempo no app, entrada/saída e a lista de tudo que foi feito. Admin e gestor veem todas as pessoas; usuário vê só a si.
+- No app de pedidos, o botão **Desbrava Di Solle** abre esse mesmo relatório (só para os usuários listados em `js/25-desbrava.js` daquele app).
 
 ## Instalação (uma vez só)
 
 ### 1. Apps Script
 1. Abra a planilha **clientes Di Solle** → menu **Extensões → Apps Script**.
 2. Crie os arquivos com os mesmos nomes da pasta [`apps-script/`](apps-script) e cole o conteúdo de cada um:
-   `Config.gs`, `Util.gs`, `Api.gs`, `Auth.gs`, `Funil.gs`, `Prospects.gs`, `Painel.gs`, `Setup.gs`.
-3. Selecione a função **`setup`** e clique em **Executar** (autorize quando pedir). Isso cria as abas `Funil`, `Historico` e `Usuarios`.
-4. Execute **`migrarWhatsAppRS`**: traz para o quadro o que já foi feito na aba `WhatsApp RS`.
-5. (Opcional) Execute **`testeFiltros`** e veja no registro quantos prospects existem no RS.
+   `Config.gs`, `Util.gs`, `Api.gs`, `Auth.gs`, `Funil.gs`, `Prospects.gs`, `Relatorio.gs`, `Setup.gs`.
+3. Selecione a função **`setup`** e clique em **Executar** (autorize quando pedir). Isso cria as abas `Funil`, `Historico`, `Usuarios` e `Presenca` (rodar de novo após atualizar o código só acrescenta as colunas que faltam).
+4. (Opcional) Execute **`testeFiltros`** e veja no registro quantos prospects existem no RS.
 
 ### 2. Usuários
 Na aba **Usuarios**, troque os exemplos:
@@ -43,7 +45,9 @@ Na aba **Usuarios**, troque os exemplos:
 | ADMIN | 1234 | admin | | sim |
 | PESSOA1 | 1111 | usuario | RS | sim |
 | PESSOA2 | 2222 | usuario | RS | sim |
+| ROANA | (PIN) | gestor | | sim |
 
+- `PERFIL`: `admin` (tudo), `gestor` (vê o quadro de todos e o Desbrava) ou `usuario`.
 - `UFS`: estados que a pessoa pode puxar (ex.: `RS` ou `RS,SC`). Vazio = todos.
 - No primeiro login o PIN some da planilha e vira um código na coluna `PIN_HASH`. Para trocar o PIN, apague o `PIN_HASH` e escreva o novo PIN.
 
@@ -59,6 +63,8 @@ Em **Settings → Pages**, a fonte deve ser **GitHub Actions** (já estava assim
 
 ## Ajustes rápidos (em `Config.gs`)
 - `DIAS_RETORNO` — dias até o próximo contato em cada etapa
+- `ETAPAS_COM_VALOR` — etapas que pedem valor em R$
+- `SESSAO_DIAS` — por quantos dias o login vale
 - `MAX_TENTATIVAS` — quando sugerir descartar
 - `DIAS_FINALIZADOS` — por quantos dias os cartões de Pedido/Descartado ficam visíveis
 - `MAX_PUXAR` — máximo de prospects por clique em "Puxar"

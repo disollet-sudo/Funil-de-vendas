@@ -3,6 +3,7 @@
 // Mostra "Carregando..." se a chamada demorar mais de meio segundo.
 const Api = {
   ATRASO_MS: 500,
+  SILENCIOSAS: ['presenca'], // não mostram "Carregando..." 
   _ativas: 0,
   _timer: null,
 
@@ -34,7 +35,8 @@ const Api = {
   async chamar(acao, dados = {}, comToken = true) {
     const corpo = Object.assign({ acao: acao }, dados);
     if (comToken) corpo.token = Auth.token();
-    this._carregando(true);
+    const mostrar = this.SILENCIOSAS.indexOf(acao) < 0;
+    if (mostrar) this._carregando(true);
     try {
       const r = await fetch(CONFIG.API_URL, {
         method: 'POST',
@@ -42,12 +44,12 @@ const Api = {
         body: JSON.stringify(corpo)
       });
       const j = await r.json();
-      if (j.sessaoExpirada) { Auth.limpar(); App.mostrarLogin(); }
+      if (j.sessaoExpirada) { Auth.limpar(); if (window.App) App.mostrarLogin(); }
       return j;
     } catch (e) {
       return { ok: false, erro: 'Sem conexão com o servidor.' };
     } finally {
-      this._carregando(false);
+      if (mostrar) this._carregando(false);
     }
   }
 };

@@ -25,13 +25,15 @@ function cartao_(r, ix) {
     tentativas: Number(r[ix.TENTATIVAS]) || 0,
     motivo: String(r[ix.MOTIVO] || ''),
     obs: String(r[ix.OBS] || ''),
-    atualizado: fmtDataHora_(r[ix.ATUALIZADO_EM])
+    atualizado: fmtDataHora_(r[ix.ATUALIZADO_EM]),
+    valorOrcamento: ix.VALOR_ORCAMENTO !== undefined ? Number(r[ix.VALOR_ORCAMENTO]) || 0 : 0,
+    valorPedido: ix.VALOR_PEDIDO !== undefined ? Number(r[ix.VALOR_PEDIDO]) || 0 : 0
   };
 }
 
 // Quem pode ver/mexer no cartão
 function podeVer_(u, c) {
-  if (u.perfil === 'admin') return true;
+  if (ehGestao_(u)) return true;
   if (c.responsavel && c.responsavel !== u.usuario) return false;
   if (u.ufs && u.ufs.length && c.uf && u.ufs.indexOf(c.uf.toUpperCase()) < 0) return false;
   return true;
@@ -40,13 +42,13 @@ function podeVer_(u, c) {
 function quadro_(u, p) {
   const f = lerFunil_();
   const limite = somaDias_(-DIAS_FINALIZADOS);
-  const ver = String(p.ver || '').toUpperCase(); // só admin: filtrar por pessoa
+  const ver = String(p.ver || '').toUpperCase(); // só admin/gestor: filtrar por pessoa
   const cartoes = [];
   f.linhas.forEach(function (r) {
     if (!r[f.ix.CNPJ] && !r[f.ix.NOME]) return;
     const c = cartao_(r, f.ix);
     if (!podeVer_(u, c)) return;
-    if (u.perfil === 'admin' && ver) {
+    if (ehGestao_(u) && ver) {
       if (ver === 'SEM DONO' ? c.responsavel : c.responsavel !== ver) return;
     }
     if (c.etapa === 'ganho' || c.etapa === 'descartado') {
@@ -72,8 +74,17 @@ function gravarLinha_(f, i, r) {
   f.sh.getRange(i + 2, 1, 1, r.length).setValues([r]);
 }
 
-function registrarHist_(usuario, cnpj, nome, acao, de, para, obs) {
-  anexar_(aba_(ABA.HISTORICO), [[new Date(), usuario, cnpj, nome, acao, de || '', para || '', obs || '']], [3]);
+function registrarHist_(usuario, cnpj, nome, acao, de, para, obs, valor) {
+  anexar_(aba_(ABA.HISTORICO), [[new Date(), usuario, cnpj, nome, acao, de || '', para || '', obs || '', valor || '']], [3]);
+}
+
+// Lê um valor em reais: aceita 1500, "1.500,50", "R$ 1500.5"
+function lerValor_(v) {
+  if (typeof v === 'number') return v;
+  let s = String(v || '').replace(/[^\d,.-]/g, '');
+  if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+  const n = Number(s);
+  return isNaN(n) ? 0 : Math.round(n * 100) / 100;
 }
 
 function comTrava_(fn) {
@@ -93,11 +104,16 @@ function mover_(u, p) {
     const c = cartao_(r, f.ix);
     if (!podeVer_(u, c)) return { ok: false, erro: 'Este cliente é de outra pessoa.' };
     if (p.etapa === 'descartado' && !p.motivo) return { ok: false, erro: 'Informe o motivo do descarte.' };
+    const colValor = ETAPAS_COM_VALOR[p.etapa];
+    const valor = colValor ? lerValor_(p.valor) : 0;
+    if (colValor && !(valor > 0)) return { ok: false, erro: 'Informe o valor (R$) do ' + nomeEtapa_(p.etapa).toLowerCase() + '.' };
+    if (colValor && f.ix[colValor] === undefined) return { ok: false, erro: 'Falta a coluna ' + colValor + ' na aba Funil. Rode a função setup.' };
 
     const de = c.etapa;
     r[f.ix.ETAPA] = p.etapa;
     if (!c.responsavel) r[f.ix.RESPONSAVEL] = u.usuario; // quem mexe primeiro vira dono
     if (p.motivo !== undefined) r[f.ix.MOTIVO] = p.motivo;
+    if (colValor) r[f.ix[colValor]] = valor;
     if (p.obs) r[f.ix.OBS] = juntarObs_(r[f.ix.OBS], p.obs, u.usuario);
 
     if (p.proximo) {
@@ -114,7 +130,7 @@ function mover_(u, p) {
     r[f.ix.ATUALIZADO_EM] = new Date();
     gravarLinha_(f, i, r);
     registrarHist_(u.usuario, c.cnpj, c.nome, 'mover', nomeEtapa_(de), nomeEtapa_(p.etapa),
-      [p.motivo, p.obs].filter(String).join(' — '));
+      [p.motivo, p.obs].filter(Boolean).join(' — '), colValor ? valor : '');
     return { ok: true, cartao: cartao_(r, f.ix) };
   });
 }
@@ -158,7 +174,7 @@ function salvar_(u, p) {
     }
     if (p.whatsapp !== undefined) { r[f.ix.WHATSAPP] = soDigitos_(p.whatsapp); mudou.push('whatsapp'); }
     if (p.telefone !== undefined) { r[f.ix.TELEFONE] = String(p.telefone); mudou.push('telefone'); }
-    if (p.responsavel !== undefined && u.perfil === 'admin') {
+    if (p.responsavel !== undefined && ehGestao_(u)) {
       r[f.ix.RESPONSAVEL] = String(p.responsavel).toUpperCase();
       mudou.push('responsável: ' + (p.responsavel || 'sem dono'));
     }
@@ -183,7 +199,7 @@ function novo_(u, p) {
       SEGMENTO: p.segmento || '', TELEFONE: String(p.telefone || ''), WHATSAPP: soDigitos_(p.whatsapp || p.telefone),
       EMAIL: p.email || '', ETAPA: 'chamar', RESPONSAVEL: u.usuario, PROXIMO_CONTATO: '',
       TENTATIVAS: 0, MOTIVO: '', OBS: p.obs ? juntarObs_('', p.obs, u.usuario) : '',
-      CRIADO_EM: new Date(), ATUALIZADO_EM: new Date()
+      CRIADO_EM: new Date(), ATUALIZADO_EM: new Date(), VALOR_ORCAMENTO: '', VALOR_PEDIDO: ''
     };
     anexar_(f.sh, [CAB_FUNIL.map(function (k) { return obj[k]; })], COLS_TEXTO_FUNIL);
     registrarHist_(u.usuario, id, nome, 'novo', '', 'A chamar', 'Cadastrado à mão');

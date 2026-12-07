@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desbrava Di Solle</title>
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/relatorio.css">
+</head>
+<body class="pag-rel">
+
+  <!-- LOGIN (só aparece se ainda não entrou) -->
+  <section id="tela-login" class="tela" hidden>
+    <form id="form-login" class="caixa-login">
+      <h1>Desbrava <span>Di Solle</span></h1>
+      <p style="margin:0;color:var(--cinza);font-size:13px">Entre com o usuário e PIN da prospecção.</p>
+      <label>Usuário <input id="lg-usuario" autocomplete="username" required></label>
+      <label>PIN <input id="lg-pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+      <button type="submit" class="btn primario">Entrar</button>
+      <p id="lg-erro" class="erro"></p>
+    </form>
+  </section>
+
+  <section id="tela-rel" hidden>
+    <header class="rel-topo">
+      <div class="marca">🧭 Desbrava <span>Di Solle</span><small id="rel-periodo"></small></div>
+      <div class="rel-filtros">
+        <div class="atalhos" id="atalhos">
+          <button class="btn" data-p="hoje">Hoje</button>
+          <button class="btn" data-p="ontem">Ontem</button>
+          <button class="btn" data-p="7">7 dias</button>
+          <button class="btn" data-p="mes">Este mês</button>
+          <button class="btn" data-p="mesant">Mês passado</button>
+        </div>
+        <input type="date" id="f-de" class="btn"> até <input type="date" id="f-ate" class="btn">
+        <select id="f-quem" class="btn"></select>
+        <button class="btn primario" id="f-ok">Ver</button>
+        <span class="quem" id="quem"></span>
+        <button class="btn link" id="bt-sair">Sair</button>
+      </div>
+    </header>
+    <main class="rel-corpo" id="rel-corpo"></main>
+  </section>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/relatorio.js"></script>
+</body>
+</html>

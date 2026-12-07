@@ -5,7 +5,7 @@ const App = {
     document.getElementById('bt-sair').onclick = () => { Auth.limpar(); this.mostrarLogin(); };
     document.getElementById('bt-puxar').onclick = () => Puxar.abrir();
     document.getElementById('bt-novo').onclick = () => Cartao.novo();
-    document.getElementById('bt-painel').onclick = () => Painel.abrir();
+    document.getElementById('bt-painel').onclick = () => this.abrirRelatorio();
     document.getElementById('bt-atualizar').onclick = () => Quadro.carregar();
     document.getElementById('busca').oninput = () => Quadro.desenhar();
     document.getElementById('so-hoje').onchange = () => Quadro.desenhar();
@@ -26,6 +26,11 @@ const App = {
       if (Auth.sessao() && document.getElementById('fundo').hidden && !document.hidden) Quadro.carregar();
     }, 5 * 60 * 1000);
 
+    // Presença: um sinal por minuto enquanto o app está aberto e visível na tela
+    setInterval(() => {
+      if (Auth.sessao() && !document.hidden && !document.getElementById('tela-app').hidden) Api.chamar('presenca');
+    }, 60 * 1000);
+
     if (CONFIG.API_URL.indexOf('http') !== 0) {
       document.getElementById('lg-erro').textContent = 'Falta colocar a URL do Apps Script em js/config.js.';
     }
@@ -43,6 +48,12 @@ const App = {
     Auth.salvar(r);
     document.getElementById('lg-pin').value = '';
     this.mostrarApp();
+  },
+
+  // Relatório "Desbrava Di Solle" (relatorio.html) numa janela
+  abrirRelatorio() {
+    Janela.abrir('<iframe src="relatorio.html?embed=1" class="quadro-rel" title="Desbrava Di Solle"></iframe>', true);
+    document.querySelector('.janela').classList.add('rel');
   },
 
   mostrarLogin() {

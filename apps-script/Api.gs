@@ -29,7 +29,8 @@ function doPost(e) {
       salvar: salvar_,
       tentativa: tentativa_,
       historico: historico_,
-      painel: painel_,
+      relatorio: relatorio_,
+      presenca: presenca_,
       novo: novo_
     };
     const f = acoes[p.acao];
