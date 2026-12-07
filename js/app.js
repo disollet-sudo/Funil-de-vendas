@@ -52,7 +52,7 @@ const App = {
 
   // Relatório "Desbrava Di Solle" (relatorio.html) numa janela
   abrirRelatorio() {
-    Janela.abrir('<iframe src="relatorio.html?embed=1" class="quadro-rel" title="Desbrava Di Solle"></iframe>', true);
+    Janela.abrir('<iframe src="relatorio.html?embed=1&v=20261207-2" class="quadro-rel" title="Desbrava Di Solle"></iframe>', true);
     document.querySelector('.janela').classList.add('rel');
   },
 
