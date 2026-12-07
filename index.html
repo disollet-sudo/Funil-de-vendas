@@ -1,17 +1,64 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>B2B CRM & Funil de Vendas</title>
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  </head>
-  <body class="bg-gray-50 text-gray-900 font-sans antialiased">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prospecção Di Solle</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
 
+  <!-- LOGIN -->
+  <section id="tela-login" class="tela" hidden>
+    <form id="form-login" class="caixa-login">
+      <h1>Prospecção <span>Di Solle</span></h1>
+      <label>Usuário <input id="lg-usuario" autocomplete="username" required></label>
+      <label>PIN <input id="lg-pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+      <button type="submit" class="btn primario">Entrar</button>
+      <p id="lg-erro" class="erro"></p>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <section id="tela-app" class="tela" hidden>
+    <header class="topo">
+      <div class="marca">Prospecção <span>Di Solle</span></div>
+      <div class="ferramentas">
+        <input id="busca" type="search" placeholder="Buscar nome ou cidade...">
+        <label class="chave" title="Mostrar só o que precisa ser feito hoje">
+          <input type="checkbox" id="so-hoje"> <span>Só hoje</span>
+        </label>
+        <select id="ver-quem" hidden title="Ver quadro de"></select>
+        <button class="btn primario" id="bt-puxar">+ Puxar prospects</button>
+        <button class="btn" id="bt-novo">+ Cadastrar</button>
+        <button class="btn" id="bt-painel">Painel</button>
+        <button class="btn" id="bt-atualizar" title="Atualizar">⟳</button>
+        <span class="quem" id="quem"></span>
+        <button class="btn link" id="bt-sair">Sair</button>
+      </div>
+    </header>
+    <div id="resumo" class="resumo"></div>
+    <main id="quadro" class="quadro"></main>
+  </section>
+
+  <!-- JANELA (usada por cartão, puxar, painel, etc.) -->
+  <div id="fundo" class="fundo" hidden>
+    <div class="janela" role="dialog">
+      <button class="fechar" id="bt-fechar" aria-label="Fechar">×</button>
+      <div id="janela-conteudo"></div>
+    </div>
+  </div>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/quadro.js"></script>
+  <script src="js/cartao.js"></script>
+  <script src="js/puxar.js"></script>
+  <script src="js/painel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
